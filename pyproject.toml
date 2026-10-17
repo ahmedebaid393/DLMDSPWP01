@@ -1,0 +1,66 @@
+# Tool configuration only. The project is run with `make run`, not installed;
+# dependencies are pinned in requirements.txt and requirements-dev.txt.
+
+# --------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+markers = [
+    "integration: exercises several layers together (filesystem, database, plotting)",
+    "course_data: requires the course CSV files (see IDEAL_FUNCTIONS_DATA_DIR)",
+]
+filterwarnings = ["error::DeprecationWarning:src.*"]
+
+# ------------------------------------------------------------------- coverage
+[tool.coverage.run]
+source = ["src", "main"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 90
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "if __name__ == .__main__.:"]
+
+# ----------------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+src = ["."]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle
+    "F",        # pyflakes
+    "I",        # isort
+    "N",        # pep8-naming
+    "D",        # pydocstyle
+    "UP",       # pyupgrade
+    "B",        # bugbear
+    "SIM",      # simplify
+    "C4",       # comprehensions
+    "PTH",      # use pathlib
+    "RET",      # return statements
+    "PT",       # pytest style
+    "RUF",      # ruff-specific
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D104"]
+
+# ----------------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.9"
+strict = true
+warn_unreachable = true
+pretty = true
+files = ["main.py", "src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["pandas.*", "bokeh.*"]
+ignore_missing_imports = true
