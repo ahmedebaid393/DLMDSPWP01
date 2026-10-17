@@ -1,13 +1,13 @@
-"""Exception hierarchy of the package.
+"""Exception hierarchy of the project.
 
-Every error raised deliberately by this package derives from
+Every error raised deliberately by this project derives from
 :class:`IdealFunctionsError`, so callers can handle the whole family with one
 ``except`` clause while still distinguishing the failing stage.
 """
 
 
 class IdealFunctionsError(Exception):
-    """Base class for all errors raised by this package."""
+    """Base class for all errors raised by this project."""
 
 
 class DataLoadingError(IdealFunctionsError):

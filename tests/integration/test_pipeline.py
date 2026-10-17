@@ -63,7 +63,7 @@ def test_rerun_is_idempotent(synthetic_config: PipelineConfig) -> None:
     assert table_sizes(result.database_path) == (20, 20, 2)
 
 
-def test_missing_inputs_raise_a_package_error(tmp_path: Path) -> None:
+def test_missing_inputs_raise_a_project_error(tmp_path: Path) -> None:
     """Missing input files raise a project exception."""
     config = PipelineConfig(data_dir=tmp_path, output_dir=tmp_path / "out")
     with pytest.raises(DataLoadingError) as info:

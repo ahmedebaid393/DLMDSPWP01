@@ -97,7 +97,7 @@ loading; `FunctionTableDataset` adds the unique-x rule shared by training and
 ideal data; `TestDataset` adds a generator that streams one validated row at a time.
 - **Exceptions**: library errors (`OSError`, `ValueError`, pandas, SQLAlchemy) are
 caught at the boundary and re-raised as `IdealFunctionsError` subclasses with
-actionable messages; the CLI handles only those, so real bugs still surface.
+actionable messages; `main.py` handles only those, so real bugs still surface.
 - **Ties (not defined by the task)**: selection keeps the lowest ideal number on an
 exact SSE tie; mapping picks the smallest deviation, then the lowest number.
 - **Threshold boundary**: a deviation equal to the limit is accepted ("does not exceed").
@@ -120,17 +120,21 @@ the task literally; result rows have no surrogate key because test x values repe
 ## 8. Git workflow for the team `develop` branch (additional task)
 
 ```bash
-# Clone the repository
+# Clone the develop branch
 git clone --branch develop --single-branch git@github.com:ahmedebaid393/DLMDSPWP01.git
 
-# Checkout `develop` branch
+# Enter the cloned repository
 cd DLMDSPWP01
+
+# Check out a new feature branch
 git checkout -b feature/new-function
 
-# Implement the function and its tests, then: `make check`
+# After implementing the function and running `make check`, stage and commit it
 git add src/ tests/
 git commit -m "Add new function with unit tests"
-git fetch origin && git rebase origin/develop      # optional: pick up newer team work
+
+# Pick up newer team work, then publish the branch (the fetch is optional)
+git fetch origin && git rebase origin/develop
 git push -u origin feature/new-function
 ```
 

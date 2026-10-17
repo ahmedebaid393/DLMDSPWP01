@@ -72,7 +72,9 @@ class IdealFunctionSelector:
     ) -> FunctionMatch:
         residuals = ideal_values - self._training[column].to_numpy(dtype=float)[:, np.newaxis]
         sse = np.einsum("ij,ij->j", residuals, residuals)
-        best = int(np.argmin(sse))  # first minimum wins an exact tie
+        # The first minimum wins an exact tie. The columns are ordered y1..y50,
+        # so that minimum is also the lowest ideal-function number.
+        best = int(np.argmin(sse))
         max_deviation = float(np.max(np.abs(residuals[:, best])))
         return FunctionMatch(
             training_column=column,

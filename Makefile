@@ -30,7 +30,7 @@ typecheck:  ## Static type check (mypy --strict)
 test:  ## Run the test suite with coverage
 	IDEAL_FUNCTIONS_DATA_DIR=$(DATA) $(BIN)/pytest --cov
 
-check: lint typecheck test  ## Everything CI would run
+check: lint typecheck test  ## Run the linter, the type check and the tests
 
 run:  ## Run the pipeline on $(DATA)
 	$(BIN)/python main.py --data-dir $(DATA) --output-dir outputs $(ARGS)
