@@ -48,9 +48,7 @@ def test_training_and_ideal_load_valid_data(write_csv: CsvWriter) -> None:
         function_number("x")
 
 
-def test_load_rejects_missing_empty_and_invalid_files(
-    tmp_path: Path, write_csv: CsvWriter
-) -> None:
+def test_load_rejects_missing_empty_and_invalid_files(tmp_path: Path, write_csv: CsvWriter) -> None:
     """Verify DataLoadingError and DataValidationError on malformed training inputs."""
     with pytest.raises(DataLoadingError, match="not found"):
         TrainingDataset(tmp_path / "missing.csv").load()

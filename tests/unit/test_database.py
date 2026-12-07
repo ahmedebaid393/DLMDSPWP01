@@ -25,7 +25,9 @@ def test_schema_matches_task_column_counts(tmp_path: Path) -> None:
 
 def test_round_trip_and_repeated_x_in_mapping(tmp_path: Path) -> None:
     """Verify DataFrame/Assignment persistence, duplicate test x-values, and idempotent rebuild."""
-    train_df = pd.DataFrame({"x": [0.0, 1.0], "y1": [1.0, 2.0], "y2": [3.0, 4.0], "y3": [5.0, 6.0], "y4": [7.0, 8.0]})
+    train_df = pd.DataFrame(
+        {"x": [0.0, 1.0], "y1": [1.0, 2.0], "y2": [3.0, 4.0], "y3": [5.0, 6.0], "y4": [7.0, 8.0]}
+    )
     assignments = [
         Assignment(x=1.0, y=2.1, delta_y=0.1, ideal_number=13),
         Assignment(x=1.0, y=5.9, delta_y=0.1, ideal_number=36),

@@ -26,10 +26,12 @@ def test_threshold_boundary_accepts_equality_and_rejects_excess() -> None:
     mapper = TestPointMapper([_match("y1", threshold=0.5)], ideal)
 
     exact = mapper.map_point(0.0, 10.0)
-    assert exact is not None and exact.delta_y == pytest.approx(0.0)
+    assert exact is not None
+    assert exact.delta_y == pytest.approx(0.0)
 
     on_boundary = mapper.map_point(0.0, 9.5)
-    assert on_boundary is not None and on_boundary.delta_y == pytest.approx(0.5)
+    assert on_boundary is not None
+    assert on_boundary.delta_y == pytest.approx(0.5)
 
     assert mapper.map_point(0.0, 10.5001) is None
 
@@ -41,11 +43,13 @@ def test_multi_candidate_picks_smallest_deviation_and_breaks_ties() -> None:
 
     # Closer to y7 (0.05) than y3 (0.15)
     closer = mapper.map_point(0.0, 10.15)
-    assert closer is not None and closer.ideal_number == 7
+    assert closer is not None
+    assert closer.ideal_number == 7
 
     # Equidistant from y3 and y7 -> lowest ideal number (3) wins
     tied = mapper.map_point(1.0, 10.3)
-    assert tied is not None and tied.ideal_number == 3
+    assert tied is not None
+    assert tied.ideal_number == 3
 
 
 def test_off_grid_x_raises_matching_error() -> None:

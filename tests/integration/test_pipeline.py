@@ -43,7 +43,9 @@ def test_end_to_end_pipeline_and_cli_on_synthetic_data(
     assert ok_code == 0
     assert "Selected ideal functions" in capsys.readouterr().out
 
-    err_code = main(["--data-dir", str(tmp_path / "nonexistent"), "--output-dir", str(tmp_path / "err")])
+    err_code = main(
+        ["--data-dir", str(tmp_path / "nonexistent"), "--output-dir", str(tmp_path / "err")]
+    )
     assert err_code == 1
     assert "error:" in capsys.readouterr().err
 

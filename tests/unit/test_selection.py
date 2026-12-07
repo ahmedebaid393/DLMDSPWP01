@@ -17,8 +17,8 @@ def test_least_squares_selects_minimum_sse_and_computes_threshold() -> None:
     ideal = pd.DataFrame(
         {
             "x": [0.0, 1.0, 2.0, 3.0],
-            "y1": [0.0, 1.0, 2.0, 3.0],   # residual 0.1 at each point -> SSE = 0.04
-            "y2": [1.0, 2.0, 3.0, 4.0],   # residual -0.9 at each point -> SSE = 3.24
+            "y1": [0.0, 1.0, 2.0, 3.0],  # residual 0.1 at each point -> SSE = 0.04
+            "y2": [1.0, 2.0, 3.0, 4.0],  # residual -0.9 at each point -> SSE = 3.24
         }
     )
 
