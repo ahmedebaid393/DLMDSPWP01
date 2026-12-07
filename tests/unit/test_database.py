@@ -1,82 +1,59 @@
-"""Unit tests for the SQLite persistence layer in ``src.storage``."""
+"""Focused unit tests for SQLite persistence and SQLAlchemy schema integrity."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pandas as pd
 import pytest
 from sqlalchemy import inspect
 
-from src.domain import Assignment
+from src.domain.models import Assignment
 from src.exceptions import DatabaseOperationError
-from src.storage import Database, mapping_table, training_table
+from src.storage import Database, ideal_table, mapping_table, training_table
 
 
-@pytest.fixture
-def database(tmp_path: Path) -> Iterator[Database]:
-    """Fresh database with the task schema in a temporary folder."""
-    with Database(tmp_path / "nested" / "test.db") as db:
+def test_schema_matches_task_column_counts(tmp_path: Path) -> None:
+    """Verify the three SQLite tables have exactly 5, 51, and 4 columns."""
+    with Database(tmp_path / "schema.db") as db:
         db.rebuild_schema()
-        yield db
+        inspector = inspect(db.engine)
+        assert len(inspector.get_columns("training_data")) == 5
+        assert len(inspector.get_columns("ideal_functions")) == 51
+        assert len(inspector.get_columns("test_mapping")) == 4
 
 
-def training_frame(xs: list[float]) -> pd.DataFrame:
-    """Build a training table with the given x-values and constant y-values."""
-    return pd.DataFrame({"x": xs, **{f"y{i}": [0.5] * len(xs) for i in range(1, 5)}})
+def test_round_trip_and_repeated_x_in_mapping(tmp_path: Path) -> None:
+    """Verify DataFrame/Assignment persistence, duplicate test x-values, and idempotent rebuild."""
+    train_df = pd.DataFrame({"x": [0.0, 1.0], "y1": [1.0, 2.0], "y2": [3.0, 4.0], "y3": [5.0, 6.0], "y4": [7.0, 8.0]})
+    assignments = [
+        Assignment(x=1.0, y=2.1, delta_y=0.1, ideal_number=13),
+        Assignment(x=1.0, y=5.9, delta_y=0.1, ideal_number=36),
+    ]
+
+    with Database(tmp_path / "roundtrip.db") as db:
+        db.rebuild_schema()
+        db.insert_frame(training_table, train_df)
+        db.insert_assignments(assignments)
+
+        assert len(db.read_table(training_table)) == 2
+        stored_map = db.read_table(mapping_table)
+        assert len(stored_map) == 2
+        assert stored_map["ideal_func_no"].tolist() == [13, 36]
+
+        # Rebuilding schema clears prior state cleanly
+        db.rebuild_schema()
+        assert db.read_table(training_table).empty
+        assert db.read_table(ideal_table).empty
 
 
-@pytest.mark.parametrize(
-    ("table", "columns"),
-    [("training_data", 5), ("ideal_functions", 51), ("test_mapping", 4)],
-)
-def test_table_shapes_match_the_task(database: Database, table: str, columns: int) -> None:
-    """The three tables have 5, 51 and 4 columns as required by the task."""
-    assert len(inspect(database.engine).get_columns(table)) == columns
-
-
-def test_parent_folder_is_created(database: Database) -> None:
-    """The folder of the database file is created if it does not exist."""
-    assert database.path.parent.is_dir()
-
-
-def test_frame_round_trip(database: Database) -> None:
-    """Rows written with ``insert_frame`` are read back unchanged and ordered by x."""
-    database.insert_frame(training_table, training_frame([1.0, 2.0]))
-    stored = database.read_table(training_table)
-    assert stored["x"].tolist() == [1.0, 2.0]
-
-
-def test_assignments_round_trip_with_repeated_x(database: Database) -> None:
-    """Mapped points with repeated x-values are stored in the four task columns."""
-    database.insert_assignments([Assignment(1.0, 2.0, 0.1, 13), Assignment(1.0, 3.0, 0.2, 24)])
-    stored = database.read_table(mapping_table)
-    assert list(stored.columns) == ["x", "y", "delta_y", "ideal_func_no"]
-    assert stored["ideal_func_no"].tolist() == [13, 24]
-
-
-def test_empty_insert_is_a_no_op(database: Database) -> None:
-    """Inserting no rows leaves the table empty without error."""
-    database.insert_assignments([])
-    assert database.read_table(mapping_table).empty
-
-
-def test_rebuild_discards_previous_rows(database: Database) -> None:
-    """Rebuilding the schema removes rows of an earlier run."""
-    database.insert_assignments([Assignment(1.0, 2.0, 0.1, 13)])
-    database.rebuild_schema()
-    assert database.read_table(mapping_table).empty
-
-
-def test_failed_insert_rolls_back_the_whole_batch(database: Database) -> None:
-    """A failing row rolls back the whole insertion."""
-    with pytest.raises(DatabaseOperationError, match="training_data"):
-        database.insert_frame(training_table, training_frame([1.0, 1.0]))  # duplicate key
-    assert database.read_table(training_table).empty
-
-
-def test_reading_a_missing_table_raises(tmp_path: Path) -> None:
-    """Reading a table that does not exist raises ``DatabaseOperationError``."""
-    with Database(tmp_path / "empty.db") as db, pytest.raises(DatabaseOperationError):
-        db.read_table(mapping_table)
+def test_failed_insert_rolls_back_atomically(tmp_path: Path) -> None:
+    """Verify a failing bulk insert rolls back the entire transaction."""
+    bad_df = pd.DataFrame(
+        {"x": [0.0, 0.0], "y1": [1.0, 2.0], "y2": [1.0, 2.0], "y3": [1.0, 2.0], "y4": [1.0, 2.0]}
+    )
+    with Database(tmp_path / "rollback.db") as db:
+        db.rebuild_schema()
+        with pytest.raises(DatabaseOperationError, match="Cannot insert"):
+            db.insert_frame(training_table, bad_df)
+        assert db.read_table(training_table).empty

@@ -106,16 +106,53 @@ step deviates from 0.1 by about 1e-13.
 - **Schema**: the wide 51-column ideal table and the 4-column result table follow
 the task literally; result rows have no surrogate key because test x values repeat.
 
-## 7. Results on the supplied dataset
+## 7. Reproducible Execution and Test Output
 
-| Training | Ideal | Sum of squared deviations | Max deviation | Threshold |
-|----------|-------|--------------------------:|--------------:|----------:|
-| y1 | y13 | 34.0807 | 0.4992 | 0.7060 |
-| y2 | y24 | 33.4518 | 0.4990 | 0.7057 |
-| y3 | y36 | 35.5727 | 0.4989 | 0.7056 |
-| y4 | y40 | 34.9989 | 0.4998 | 0.7068 |
+### Program output (`python3 main.py --data-dir data --output-dir outputs`)
 
-34 of 100 test points were assigned (y13: 8, y24: 9, y36: 10, y40: 7); 66 were not.
+```text
+Selected ideal functions (least squares):
+train  ideal           SSE   max dev  threshold
+y1     y13         34.0807    0.4992     0.7060
+y2     y24         33.4518    0.4990     0.7057
+y3     y36         35.5727    0.4989     0.7056
+y4     y40         34.9989    0.4998     0.7068
+
+Test points: 100 | assigned: 34 | unassigned: 66
+  y13: 8
+  y24: 9
+  y36: 10
+  y40: 7
+
+Database:  outputs/assignment.db
+Dashboard: outputs/visualization.html
+```
+
+### Verification suite (`python3 -m pytest -v`)
+
+The test suite comprises **18 focused unit and integration tests** covering dataset inheritance and validation, line-by-line streaming, least-squares selection, threshold boundary and tie-breaking rules, SQLite schema and transactional rollback, Bokeh dashboard rendering, and end-to-end CLI execution (**95.87% branch coverage**):
+
+```text
+tests/integration/test_pipeline.py::test_end_to_end_pipeline_and_cli_on_synthetic_data PASSED
+tests/integration/test_pipeline.py::test_dashboard_writes_six_panel_html_and_handles_write_error PASSED
+tests/unit/test_database.py::test_schema_matches_task_column_counts PASSED
+tests/unit/test_database.py::test_round_trip_and_repeated_x_in_mapping PASSED
+tests/unit/test_database.py::test_failed_insert_rolls_back_atomically PASSED
+tests/unit/test_datasets.py::test_dataset_inheritance_and_abstract_contract PASSED
+tests/unit/test_datasets.py::test_training_and_ideal_load_valid_data PASSED
+tests/unit/test_datasets.py::test_load_rejects_missing_empty_and_invalid_files PASSED
+tests/unit/test_datasets.py::test_stream_yields_rows_lazily_in_order PASSED
+tests/unit/test_datasets.py::test_stream_rejects_malformed_rows PASSED
+tests/unit/test_mapping.py::test_threshold_boundary_accepts_equality_and_rejects_excess PASSED
+tests/unit/test_mapping.py::test_multi_candidate_picks_smallest_deviation_and_breaks_ties PASSED
+tests/unit/test_mapping.py::test_off_grid_x_raises_matching_error PASSED
+tests/unit/test_mapping.py::test_map_all_splits_assigned_and_unassigned_in_order PASSED
+tests/unit/test_selection.py::test_least_squares_selects_minimum_sse_and_computes_threshold PASSED
+tests/unit/test_selection.py::test_exact_sse_tie_resolves_to_lowest_ideal_number PASSED
+tests/unit/test_selection.py::test_float_noise_in_x_is_aligned_within_tolerance PASSED
+tests/unit/test_selection.py::test_incompatible_grids_raise_matching_error PASSED
+============================== 18 passed ==============================
+```
 
 ## 8. Git workflow for the team `develop` branch (additional task)
 

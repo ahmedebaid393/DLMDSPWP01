@@ -15,7 +15,7 @@ from typing import Any, Final
 import pandas as pd
 from bokeh.io import save
 from bokeh.layouts import gridplot
-from bokeh.models import ColumnDataSource, HoverTool
+from bokeh.models import ColumnDataSource, HoverTool, Range1d
 from bokeh.models.annotations import Span
 from bokeh.palettes import Category10_10
 from bokeh.plotting import figure
@@ -163,6 +163,8 @@ class Dashboard:
                     line_alpha=0.6,
                 )
             )
+        max_threshold = max((m.threshold for m in self._matches), default=1.0)
+        plot.y_range = Range1d(start=-0.03 * max_threshold, end=1.12 * max_threshold)
         return self._finish(plot)
 
     def _overview_panel(self) -> Any:
@@ -202,7 +204,13 @@ class Dashboard:
 
     @staticmethod
     def _finish(plot: Any) -> Any:
-        """Move the legend outside the plotting area so it never hides data."""
+        """Style typography and move the legend outside the plotting area."""
+        plot.title.text_font_size = "11pt"
+        plot.xaxis.axis_label_text_font_size = "10pt"
+        plot.yaxis.axis_label_text_font_size = "10pt"
+        plot.xaxis.major_label_text_font_size = "9pt"
+        plot.yaxis.major_label_text_font_size = "9pt"
+        plot.legend.label_text_font_size = "9pt"
         plot.legend.click_policy = "hide"
         plot.add_layout(plot.legend[0], "right")
         return plot

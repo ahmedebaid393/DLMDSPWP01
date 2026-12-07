@@ -1,8 +1,9 @@
 """Exception hierarchy of the project.
 
-Every error raised deliberately by this project derives from
-:class:`IdealFunctionsError`, so callers can handle the whole family with one
-``except`` clause while still distinguishing the failing stage.
+All application-defined domain errors raised by this project derive from
+:class:`IdealFunctionsError`, allowing callers to handle expected pipeline
+failures with a single ``except`` clause while still distinguishing the
+failing stage.
 """
 
 
